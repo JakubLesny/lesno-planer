@@ -33,9 +33,9 @@ button { -webkit-tap-highlight-color: transparent; }
 <div id="root"></div>
 <script type="text/babel">
 const { useState, useMemo, useRef } = React;
- 
+
 // ─── DATA ────────────────────────────────────────────────────────────────────
- 
+
 const PRODUCTS = [
   // PIECZYWO
   { id:1, category:"Pieczywo", name:"Chleb", unit:"szt", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie", dietTag:"gluten" },
@@ -130,40 +130,51 @@ const PRODUCTS = [
   { id:120, category:"Zamienniki", name:"Chleb bezglutenowy", unit:"szt", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie", dietReq:"glutenFree" },
   { id:121, category:"Zamienniki", name:"Makaron bezglutenowy", unit:"g", norm:60, forPeople:1, forDays:1, pkg:500, group:"gotowanie", dietReq:"glutenFree" },
 ];
- 
+
 const VOYAGE_TYPES = [
   { name:"Mariny codziennie", desc:"sklep prawie codziennie", coeff:0.85 },
   { name:"Port co 2 dni", desc:"normalne żeglowanie", coeff:1.0 },
   { name:"Sklepy rzadko", desc:"dłuższe przeloty", coeff:1.15 },
   { name:"Dzicz", desc:"brak sklepów", coeff:1.3 },
 ];
- 
+
 const APPETITES = [
   { name:"Lekko", desc:"małe porcje", coeff:0.85 },
   { name:"Normalnie", desc:"standardowa załoga", coeff:1.0 },
   { name:"Głodni żeglarze", desc:"dużo ruchu, duży apetyt", coeff:1.2 },
   { name:"Bardzo obficie", desc:"dużo jedzenia i przekąsek", coeff:1.3 },
 ];
- 
+
 const COOKING_STYLES = [
   { name:"Głównie restauracje", mult:{"śniadanie":0.3,gotowanie:0,szybki:0.2,"przekąski":1,kuchnia:1,Grill:0.4} },
   { name:"Pół na pół", mult:{"śniadanie":0.8,gotowanie:0.5,szybki:0.8,"przekąski":1,kuchnia:1,Grill:0.7} },
   { name:"Raczej jemy na jachcie", mult:{"śniadanie":1,gotowanie:1,szybki:1,"przekąski":1,kuchnia:1,Grill:1} },
   { name:"Gotujemy wszystko", mult:{"śniadanie":1,gotowanie:1.2,szybki:1,"przekąski":1,kuchnia:1,Grill:1.1} },
 ];
- 
+
 const REGIONS = [
   { name:"Bałtyk", desc:"wody umiarkowane", coeffs:{water:1.0, sun:0.6, mosquito:0.4} },
   { name:"Śródziemnomorze", desc:"ciepło, dużo słońca", coeffs:{water:1.3, sun:1.3, mosquito:0.5} },
   { name:"Atlantyk", desc:"chłodniej, wietrznie", coeffs:{water:1.0, sun:0.8, mosquito:0.2} },
   { name:"Tropiki / Karaiby", desc:"gorąco i wilgotno", coeffs:{water:1.6, sun:1.5, mosquito:1.0} },
 ];
- 
+
+// Drink preference multipliers: slider 1-4 maps to quantity multiplier
+const DRINK_MULTS = [0.3, 0.7, 1.0, 1.5]; // index 0-3 for slider values 1-4
+const DRINK_TYPES = [
+  { key:"gazowana", label:"Woda gazowana", id:61 },
+  { key:"soki",     label:"Soki",          id:62 },
+  { key:"cola",     label:"Cola / napoje",  id:63 },
+  { key:"syrop",    label:"Syrop do wody",  id:64 },
+];
+// Default drink prefs: all at level 2 (×0.7 = moderate)
+const DRINK_DEFAULTS = { gazowana:1, soki:1, cola:1, syrop:1 };
+
 const ICONS = {"Pieczywo":"🍞","Lodówka":"🧊","Warzywa":"🥦","Owoce":"🍎","Suche":"🌾","Trwałe":"🥫","Przekąski":"🍫","Napoje":"☕","Dodatki":"🧂","Chemia":"🧹","Higiena":"🧴","Apteczka":"💊","Grill":"🔥","Alkohol":"🍺","Zamienniki":"🌱"};
 const CAT_ORDER = ["Pieczywo","Lodówka","Warzywa","Owoce","Suche","Trwałe","Przekąski","Napoje","Dodatki","Chemia","Higiena","Apteczka","Grill","Alkohol","Zamienniki"];
- 
+
 // ─── ENGINE ──────────────────────────────────────────────────────────────────
- 
+
 function calcQty(p, adults, kids, days, vCoeff, aCoeff, sMult, regionCoeffs) {
   const eff = adults + kids * 0.5;
   const sm = sMult[p.group] ?? 1;
@@ -182,7 +193,7 @@ function calcQty(p, adults, kids, days, vCoeff, aCoeff, sMult, regionCoeffs) {
   else { raw = Math.ceil(raw); if (raw < 1 && raw > 0) raw = 1; }
   return Math.max(0, raw);
 }
- 
+
 // Diet multiplier for tagged products
 function dietMult(p, diet) {
   if (!p.dietTag) return 1;
@@ -191,9 +202,9 @@ function dietMult(p, diet) {
   if (p.dietTag === "gluten" && diet.glutenFree) return 0.6;
   return 1;
 }
- 
+
 // ─── SWIPE ───────────────────────────────────────────────────────────────────
- 
+
 function SwipeItem({ children, onSwipeRight, onSwipeLeft, bought, excluded }) {
   const ref = useRef(null);
   const sx = useRef(0), cx = useRef(0), sw = useRef(false);
@@ -227,30 +238,30 @@ function SwipeItem({ children, onSwipeRight, onSwipeLeft, bought, excluded }) {
     </div>
   );
 }
- 
+
 // ─── SVG ICONS ───────────────────────────────────────────────────────────────
- 
+
 const Anchor = ({size=24,color="#fff"}) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="5" r="3"/><line x1="12" y1="8" x2="12" y2="22"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/>
   </svg>
 );
- 
+
 const Compass = ({size=20,color="currentColor"}) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="10"/><polygon points="16.24,7.76 14.12,14.12 7.76,16.24 9.88,9.88" fill={color} opacity="0.3"/>
   </svg>
 );
- 
+
 // ─── COLORS ──────────────────────────────────────────────────────────────────
- 
+
 const C = {
   navy:"#0f172a", navyL:"#1e293b", navyM:"#334155",
   acc:"#38bdf8", gold:"#fbbf24", bg:"#f8fafc", card:"#fff",
 };
- 
+
 // ─── APP ─────────────────────────────────────────────────────────────────────
- 
+
 function App() {
   const [screen,setScreen] = useState("landing");
   const [adults,setAdults] = useState(4);
@@ -263,31 +274,52 @@ function App() {
   const [grill,setGrill] = useState(false);
   const [alko,setAlko] = useState(false);
   const [diet,setDiet] = useState({vege:false,glutenFree:false,lactoseFree:false});
+  const [drinkPref,setDrinkPref] = useState({...DRINK_DEFAULTS});
   const [bought,setBought] = useState({});
   const [excl,setExcl] = useState({});
   const [sDay,setSDay] = useState(1);
   const [consumed,setConsumed] = useState({});
   const [shop,setShop] = useState(false);
- 
+
   const toggleDiet = (key) => setDiet(d => ({...d, [key]: !d[key]}));
- 
+
   const list = useMemo(() => {
     const v = VOYAGE_TYPES[vIdx], a = APPETITES[aIdx], s = COOKING_STYLES[cIdx];
     const region = REGIONS[rIdx];
     const items = [];
+    // Calculate water reduction based on total drink preferences
+    // Sum of drink mults: each at level 2 (index 1) = 0.7×4 = 2.8 baseline
+    // More drinks → higher sum → more water reduction
+    const drinkSum = DRINK_TYPES.reduce((s,dt) => s + DRINK_MULTS[drinkPref[dt.key]], 0);
+    const drinkBaseline = DRINK_TYPES.length * DRINK_MULTS[1]; // baseline = all at level 2
+    // waterAdj: 1.0 when drinks at baseline, down to ~0.7 when all at max, up to ~1.15 when all at min
+    const waterAdj = Math.max(0.6, Math.min(1.15, 1 - (drinkSum - drinkBaseline) * 0.12));
+
     for (const p of PRODUCTS) {
       if (p.isGrill && !grill) continue;
       if (p.isAlko && !alko) continue;
-      // Diet: show substitutes only if matching diet is active
-      if (p.dietReq) {
-        if (!diet[p.dietReq]) continue;
-      }
+      if (p.dietReq) { if (!diet[p.dietReq]) continue; }
+
       let qty = calcQty(p, adults, kids, days, v.coeff, a.coeff, s.mult, region.coeffs);
+
+      // Apply drink preference multiplier for specific drink products
+      const drinkType = DRINK_TYPES.find(dt => dt.id === p.id);
+      if (drinkType) {
+        qty = qty * DRINK_MULTS[drinkPref[drinkType.key]];
+      }
+      // Apply water reduction based on total drink volume
+      if (p.id === 60) { // Woda pitna
+        qty = qty * waterAdj;
+      }
+
       // Apply diet reduction to tagged products
       const dm = dietMult(p, diet);
       if (dm < 1) {
         qty = qty * dm;
-        // Re-round after diet reduction
+      }
+
+      // Re-round after all multipliers
+      if (qty > 0) {
         if (p.pkg > 1) qty = Math.ceil(qty / p.pkg) * p.pkg;
         else if (p.unit === "kg" || p.unit === "l") { qty = Math.ceil(qty * 2) / 2; if (qty < 0.5 && qty > 0) qty = 0.5; }
         else { qty = Math.ceil(qty); if (qty < 1 && qty > 0) qty = 1; }
@@ -296,32 +328,32 @@ function App() {
     }
     items.sort((a,b) => CAT_ORDER.indexOf(a.category) - CAT_ORDER.indexOf(b.category) || a.id - b.id);
     return items;
-  }, [adults,kids,days,vIdx,cIdx,aIdx,rIdx,grill,alko,diet]);
- 
+  }, [adults,kids,days,vIdx,cIdx,aIdx,rIdx,grill,alko,diet,drinkPref]);
+
   const grouped = useMemo(() => {
     const g = {};
     for (const i of list) { if (!g[i.category]) g[i.category]=[]; g[i.category].push(i); }
     return g;
   }, [list]);
- 
+
   const stats = useMemo(() => {
     const t=list.length, b=list.filter(i=>bought[i.id]).length, e=list.filter(i=>excl[i.id]).length;
     return {total:t, bought:b, excl:e, left:t-b-e};
   }, [list,bought,excl]);
- 
+
   const gen = () => { setBought({}); setExcl({}); setConsumed({}); setSDay(1); setScreen("list"); };
- 
+
   const fmtQty = (q,u) => {
     if (q >= 1000 && u==="g") return `${(q/1000).toFixed(1)} kg`;
     if (Number.isInteger(q)) return `${q} ${u}`;
     return `${q.toFixed(1)} ${u}`;
   };
- 
+
   const base = {fontFamily:"'DM Sans','Segoe UI',system-ui,sans-serif",background:C.bg,minHeight:"100vh",maxWidth:480,margin:"0 auto",color:C.navy,fontSize:15,lineHeight:1.5,WebkitFontSmoothing:"antialiased",position:"relative"};
   const hdr = {background:`linear-gradient(165deg,${C.navy} 0%,${C.navyL} 100%)`,color:"#fff",padding:"20px 20px 12px",position:"sticky",top:0,zIndex:100};
   const btnP = {background:`linear-gradient(135deg,${C.acc},#0ea5e9)`,color:"#fff",border:"none",borderRadius:14,padding:"16px 32px",fontSize:16,fontWeight:700,cursor:"pointer",width:"100%",letterSpacing:0.3,boxShadow:"0 4px 20px rgba(56,189,248,0.3)"};
   const backBtn = {background:"none",border:"none",color:"#fff",fontSize:20,cursor:"pointer",padding:4};
- 
+
   // ─── LANDING ─────────────────────────────────────────────────────────────
   if (screen === "landing") return (
     <div style={base}>
@@ -343,7 +375,7 @@ function App() {
       </div>
     </div>
   );
- 
+
   // ─── FORM ────────────────────────────────────────────────────────────────
   const NumIn = ({label,value,onChange,min=0,max=30,suffix}) => (
     <div style={{marginBottom:20}}>
@@ -355,7 +387,7 @@ function App() {
       </div>
     </div>
   );
- 
+
   const SelGrp = ({label,options,value,onChange}) => (
     <div style={{marginBottom:20}}>
       <label style={{fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:1.5,color:C.navyM,display:"block",marginBottom:8}}>{label}</label>
@@ -369,7 +401,7 @@ function App() {
       </div>
     </div>
   );
- 
+
   const Toggle = ({label,value,onChange,color=C.acc}) => (
     <button onClick={onChange} style={{width:"100%",padding:"14px 16px",borderRadius:12,border:`2px solid ${value?color:"#e2e8f0"}`,background:value?`linear-gradient(135deg,${color}10,${color}05)`:"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",fontSize:14,fontWeight:600,color:C.navy,marginBottom:8}}>
       <span>{label}</span>
@@ -378,7 +410,7 @@ function App() {
       </div>
     </button>
   );
- 
+
   if (screen === "form") return (
     <div style={base}>
       <div style={hdr}>
@@ -412,6 +444,31 @@ function App() {
           <SelGrp label="Gotowanie na jachcie" options={COOKING_STYLES} value={cIdx} onChange={setCIdx}/>
           <SelGrp label="Apetyt załogi" options={APPETITES} value={aIdx} onChange={setAIdx}/>
         </div>
+        {/* NAPOJE */}
+        <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
+          <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:12,display:"flex",alignItems:"center",gap:8}}>🥤 Napoje (oprócz wody)</div>
+          <div style={{fontSize:11,color:C.navyM,marginBottom:16,lineHeight:1.5}}>Im więcej napojów, tym mniej wody pitnej na liście. Ustaw ile każdego chcesz.</div>
+          {DRINK_TYPES.map(dt => {
+            const val = drinkPref[dt.key]; // 0-3
+            const labels = ["Mało","Trochę","Normalnie","Dużo"];
+            return (
+              <div key={dt.key} style={{marginBottom:14}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
+                  <span style={{fontSize:13,fontWeight:600,color:C.navy}}>{dt.label}</span>
+                  <span style={{fontSize:11,fontWeight:700,color:C.acc,background:"rgba(56,189,248,0.1)",padding:"2px 10px",borderRadius:8,minWidth:72,textAlign:"center"}}>{labels[val]}</span>
+                </div>
+                <div style={{display:"flex",gap:6}}>
+                  {[0,1,2,3].map(lvl => (
+                    <button key={lvl} onClick={()=>setDrinkPref(p=>({...p,[dt.key]:lvl}))}
+                      style={{flex:1,height:36,borderRadius:10,border:`2px solid ${val===lvl?C.acc:"#e2e8f0"}`,background:val===lvl?"linear-gradient(135deg,rgba(56,189,248,0.15),rgba(14,165,233,0.05))":"#fff",color:val===lvl?C.navy:"#94a3b8",fontSize:12,fontWeight:val===lvl?700:500,cursor:"pointer"}}>
+                      {lvl+1}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
         {/* DIETA */}
         <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
           <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}>🌱 Diety i ograniczenia</div>
@@ -432,7 +489,7 @@ function App() {
       </div>
     </div>
   );
- 
+
   // ─── LIST ────────────────────────────────────────────────────────────────
   if (screen === "list") return (
     <div style={base}>
@@ -500,7 +557,7 @@ function App() {
       </div>
     </div>
   );
- 
+
   // ─── STOCK ───────────────────────────────────────────────────────────────
   if (screen === "stock") return (
     <div style={base}>
@@ -558,10 +615,10 @@ function App() {
       </div>
     </div>
   );
- 
+
   return null;
 }
- 
+
 ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
 </script>
 </body>
