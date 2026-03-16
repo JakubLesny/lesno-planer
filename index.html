@@ -37,53 +37,98 @@ const { useState, useMemo, useRef } = React;
 // ─── DATA ────────────────────────────────────────────────────────────────────
  
 const PRODUCTS = [
-  { id:1, category:"Pieczywo", name:"Chleb", unit:"szt", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie" },
-  { id:2, category:"Pieczywo", name:"Bułki", unit:"szt", norm:0.5, forPeople:1, forDays:1, pkg:1, group:"śniadanie" },
-  { id:3, category:"Pieczywo", name:"Tortilla", unit:"szt", norm:0.5, forPeople:1, forDays:1, pkg:6, group:"szybki" },
-  { id:4, category:"Pieczywo", name:"Sucharki", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"śniadanie" },
-  { id:5, category:"Lodówka", name:"Masło", unit:"kostka", norm:1, forPeople:4, forDays:5, pkg:1, group:"śniadanie" },
-  { id:6, category:"Lodówka", name:"Ser żółty", unit:"g", norm:50, forPeople:1, forDays:1, pkg:150, group:"śniadanie" },
-  { id:7, category:"Lodówka", name:"Wędlina", unit:"g", norm:70, forPeople:1, forDays:1, pkg:100, group:"śniadanie" },
+  // PIECZYWO
+  { id:1, category:"Pieczywo", name:"Chleb", unit:"szt", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie", dietTag:"gluten" },
+  { id:2, category:"Pieczywo", name:"Bułki", unit:"szt", norm:0.5, forPeople:1, forDays:1, pkg:1, group:"śniadanie", dietTag:"gluten" },
+  { id:3, category:"Pieczywo", name:"Tortilla", unit:"szt", norm:0.5, forPeople:1, forDays:1, pkg:6, group:"szybki", dietTag:"gluten" },
+  { id:4, category:"Pieczywo", name:"Sucharki", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"śniadanie", dietTag:"gluten" },
+  // LODÓWKA
+  { id:5, category:"Lodówka", name:"Masło", unit:"kostka", norm:1, forPeople:4, forDays:5, pkg:1, group:"śniadanie", dietTag:"dairy" },
+  { id:6, category:"Lodówka", name:"Ser żółty", unit:"g", norm:50, forPeople:1, forDays:1, pkg:150, group:"śniadanie", dietTag:"dairy" },
+  { id:7, category:"Lodówka", name:"Wędlina", unit:"g", norm:70, forPeople:1, forDays:1, pkg:100, group:"śniadanie", dietTag:"meat" },
   { id:8, category:"Lodówka", name:"Jajka", unit:"szt", norm:1.25, forPeople:1, forDays:1, pkg:10, group:"śniadanie" },
-  { id:9, category:"Lodówka", name:"Mleko", unit:"l", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie" },
+  { id:9, category:"Lodówka", name:"Mleko", unit:"l", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie", dietTag:"dairy" },
+  // WARZYWA
   { id:10, category:"Warzywa", name:"Ziemniaki", unit:"kg", norm:0.5, forPeople:1, forDays:5, pkg:1, group:"gotowanie" },
   { id:11, category:"Warzywa", name:"Cebula", unit:"szt", norm:0.33, forPeople:1, forDays:3, pkg:1, group:"gotowanie" },
   { id:12, category:"Warzywa", name:"Pomidory", unit:"szt", norm:0.33, forPeople:1, forDays:1, pkg:1, group:"gotowanie" },
   { id:13, category:"Warzywa", name:"Ogórek", unit:"szt", norm:0.5, forPeople:1, forDays:2, pkg:1, group:"śniadanie" },
   { id:14, category:"Warzywa", name:"Papryka", unit:"szt", norm:0.5, forPeople:1, forDays:2, pkg:1, group:"śniadanie" },
   { id:15, category:"Warzywa", name:"Cukinia", unit:"szt", norm:0.5, forPeople:1, forDays:3, pkg:1, group:"gotowanie" },
+  // OWOCE
   { id:16, category:"Owoce", name:"Jabłka / Gruszki", unit:"szt", norm:0.35, forPeople:1, forDays:1, pkg:1, group:"przekąski" },
   { id:17, category:"Owoce", name:"Cytrusy", unit:"kg", norm:0.15, forPeople:1, forDays:2, pkg:1, group:"przekąski" },
   { id:18, category:"Owoce", name:"Sezonowe", unit:"kg", norm:0.05, forPeople:1, forDays:1, pkg:1, group:"przekąski" },
-  { id:19, category:"Suche", name:"Makaron", unit:"g", norm:60, forPeople:1, forDays:1, pkg:500, group:"gotowanie" },
+  // SUCHE
+  { id:19, category:"Suche", name:"Makaron", unit:"g", norm:60, forPeople:1, forDays:1, pkg:500, group:"gotowanie", dietTag:"gluten" },
   { id:20, category:"Suche", name:"Ryż", unit:"g", norm:60, forPeople:1, forDays:1, pkg:400, group:"gotowanie" },
   { id:21, category:"Suche", name:"Kasza", unit:"g", norm:40, forPeople:1, forDays:1, pkg:400, group:"gotowanie" },
   { id:22, category:"Suche", name:"Płatki", unit:"g", norm:50, forPeople:1, forDays:1, pkg:250, group:"śniadanie" },
   { id:23, category:"Suche", name:"Musli", unit:"g", norm:40, forPeople:1, forDays:1, pkg:300, group:"śniadanie" },
-  { id:24, category:"Trwałe", name:"Konserwa mięsna", unit:"szt", norm:0.5, forPeople:1, forDays:2, pkg:1, group:"szybki" },
+  // TRWAŁE
+  { id:24, category:"Trwałe", name:"Konserwa mięsna", unit:"szt", norm:0.5, forPeople:1, forDays:2, pkg:1, group:"szybki", dietTag:"meat" },
   { id:25, category:"Trwałe", name:"Konserwa rybna", unit:"szt", norm:0.33, forPeople:1, forDays:3, pkg:1, group:"szybki" },
   { id:26, category:"Trwałe", name:"Sos do makaronu", unit:"słoik", norm:1, forPeople:4, forDays:2, pkg:1, group:"gotowanie" },
   { id:27, category:"Trwałe", name:"Zupa instant", unit:"szt", norm:1, forPeople:2, forDays:3, pkg:1, group:"szybki" },
+  // PRZEKĄSKI
   { id:28, category:"Przekąski", name:"Batony", unit:"szt", norm:1, forPeople:1, forDays:1, pkg:1, group:"przekąski" },
   { id:29, category:"Przekąski", name:"Ciastka", unit:"opak", norm:1, forPeople:4, forDays:3, pkg:1, group:"przekąski" },
   { id:30, category:"Przekąski", name:"Orzechy", unit:"g", norm:10, forPeople:1, forDays:1, pkg:150, group:"przekąski" },
   { id:31, category:"Przekąski", name:"Chipsy", unit:"opak", norm:1, forPeople:4, forDays:2, pkg:1, group:"przekąski" },
+  // NAPOJE
   { id:32, category:"Napoje", name:"Kawa", unit:"g", norm:250, forPeople:4, forDays:5, pkg:250, group:"kuchnia" },
   { id:33, category:"Napoje", name:"Herbata", unit:"torebki", norm:1, forPeople:1, forDays:1, pkg:20, group:"kuchnia" },
   { id:34, category:"Napoje", name:"Cukier", unit:"g", norm:5, forPeople:1, forDays:1, pkg:25, group:"kuchnia" },
+  { id:60, category:"Napoje", name:"Woda pitna", unit:"l", norm:2, forPeople:1, forDays:1, pkg:1.5, group:"nawodnienie", regionFactor:"water" },
+  { id:61, category:"Napoje", name:"Woda gazowana", unit:"l", norm:0.3, forPeople:1, forDays:1, pkg:1.5, group:"nawodnienie", regionFactor:"water" },
+  { id:62, category:"Napoje", name:"Soki", unit:"l", norm:0.15, forPeople:1, forDays:1, pkg:1, group:"nawodnienie" },
+  { id:63, category:"Napoje", name:"Cola / napoje", unit:"l", norm:0.1, forPeople:1, forDays:1, pkg:1.5, group:"nawodnienie" },
+  { id:64, category:"Napoje", name:"Syrop do wody", unit:"szt", norm:1, forPeople:4, forDays:5, pkg:1, group:"kuchnia" },
+  // DODATKI
   { id:35, category:"Dodatki", name:"Sól", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
   { id:36, category:"Dodatki", name:"Pieprz", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
   { id:37, category:"Dodatki", name:"Olej / oliwa", unit:"l", norm:0.5, forPeople:4, forDays:7, pkg:1, group:"kuchnia" },
   { id:38, category:"Dodatki", name:"Ketchup", unit:"szt", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
   { id:39, category:"Dodatki", name:"Musztarda", unit:"szt", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
+  // CHEMIA
   { id:40, category:"Chemia", name:"Worki na śmieci", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
   { id:41, category:"Chemia", name:"Ręczniki papierowe", unit:"rolka", norm:1, forPeople:8, forDays:3, pkg:1, group:"kuchnia" },
-  { id:50, category:"Grill", name:"Kiełbasa na ognisko", unit:"kg", norm:0.3, forPeople:1, forDays:3, pkg:0.5, group:"Grill", isGrill:true },
-  { id:51, category:"Grill", name:"Mięso na grilla", unit:"kg", norm:0.3, forPeople:1, forDays:3, pkg:0.5, group:"Grill", isGrill:true },
+  { id:42, category:"Chemia", name:"Worki na śmieci duże", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
+  { id:43, category:"Chemia", name:"Gąbki do naczyń", unit:"szt", norm:1, forPeople:6, forDays:7, pkg:1, group:"kuchnia" },
+  { id:44, category:"Chemia", name:"Płyn do naczyń", unit:"szt", norm:1, forPeople:6, forDays:10, pkg:1, group:"kuchnia" },
+  // HIGIENA
+  { id:80, category:"Higiena", name:"Krem z filtrem SPF", unit:"szt", norm:1, forPeople:3, forDays:5, pkg:1, group:"higiena", regionFactor:"sun" },
+  { id:81, category:"Higiena", name:"Środek na komary", unit:"szt", norm:1, forPeople:6, forDays:30, pkg:1, group:"higiena", regionFactor:"mosquito" },
+  { id:82, category:"Higiena", name:"Żel / mydło", unit:"szt", norm:1, forPeople:4, forDays:7, pkg:1, group:"higiena" },
+  { id:83, category:"Higiena", name:"Szampon", unit:"szt", norm:1, forPeople:4, forDays:10, pkg:1, group:"higiena" },
+  { id:84, category:"Higiena", name:"Pasta do zębów", unit:"szt", norm:1, forPeople:0, forDays:0, pkg:1, group:"higiena" },
+  { id:85, category:"Higiena", name:"Papier toaletowy", unit:"rolka", norm:1, forPeople:4, forDays:3, pkg:1, group:"higiena" },
+  // APTECZKA
+  { id:90, category:"Apteczka", name:"Ibuprom / paracetamol", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"apteczka" },
+  { id:91, category:"Apteczka", name:"Tabletki na morską", unit:"opak", norm:1, forPeople:6, forDays:30, pkg:1, group:"apteczka" },
+  { id:92, category:"Apteczka", name:"Plastry + opatrunki", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"apteczka" },
+  { id:93, category:"Apteczka", name:"Elektrolity", unit:"opak", norm:1, forPeople:4, forDays:30, pkg:1, group:"apteczka", regionFactor:"water" },
+  { id:94, category:"Apteczka", name:"Węgiel aktywny", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"apteczka" },
+  { id:95, category:"Apteczka", name:"Krem na oparzenia", unit:"szt", norm:1, forPeople:0, forDays:0, pkg:1, group:"apteczka", regionFactor:"sun" },
+  // GRILL
+  { id:50, category:"Grill", name:"Kiełbasa na ognisko", unit:"kg", norm:0.3, forPeople:1, forDays:3, pkg:0.5, group:"Grill", isGrill:true, dietTag:"meat" },
+  { id:51, category:"Grill", name:"Mięso na grilla", unit:"kg", norm:0.3, forPeople:1, forDays:3, pkg:0.5, group:"Grill", isGrill:true, dietTag:"meat" },
   { id:52, category:"Grill", name:"Pieczarki", unit:"g", norm:50, forPeople:1, forDays:3, pkg:250, group:"Grill", isGrill:true },
   { id:53, category:"Grill", name:"Sos BBQ / czosnkowy", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia", isGrill:true },
-  { id:54, category:"Grill", name:"Ser halloumi", unit:"g", norm:150, forPeople:2, forDays:3, pkg:200, group:"Grill", isGrill:true },
+  { id:54, category:"Grill", name:"Ser halloumi", unit:"g", norm:150, forPeople:2, forDays:3, pkg:200, group:"Grill", isGrill:true, dietTag:"dairy" },
   { id:55, category:"Grill", name:"Tacki aluminiowe", unit:"szt", norm:1, forPeople:4, forDays:3, pkg:5, group:"kuchnia", isGrill:true },
+  // ALKOHOL
+  { id:70, category:"Alkohol", name:"Piwo", unit:"szt", norm:1, forPeople:1, forDays:1, pkg:6, group:"alkohol", isAlko:true },
+  { id:71, category:"Alkohol", name:"Wino", unit:"but.", norm:1, forPeople:4, forDays:2, pkg:1, group:"alkohol", isAlko:true },
+  { id:72, category:"Alkohol", name:"Wódka / rum", unit:"but.", norm:1, forPeople:6, forDays:7, pkg:1, group:"alkohol", isAlko:true },
+  // ZAMIENNIKI DIETETYCZNE
+  { id:100, category:"Zamienniki", name:"Hummus / pasta roślinna", unit:"opak", norm:0.5, forPeople:1, forDays:2, pkg:1, group:"śniadanie", dietReq:"vege" },
+  { id:101, category:"Zamienniki", name:"Tofu / tempeh", unit:"opak", norm:1, forPeople:4, forDays:3, pkg:1, group:"gotowanie", dietReq:"vege" },
+  { id:102, category:"Zamienniki", name:"Fasola / ciecierzyca (puszka)", unit:"szt", norm:0.5, forPeople:1, forDays:2, pkg:1, group:"gotowanie", dietReq:"vege" },
+  { id:110, category:"Zamienniki", name:"Mleko roślinne", unit:"l", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie", dietReq:"lactoseFree" },
+  { id:111, category:"Zamienniki", name:"Ser wegański", unit:"g", norm:30, forPeople:1, forDays:1, pkg:150, group:"śniadanie", dietReq:"lactoseFree" },
+  { id:120, category:"Zamienniki", name:"Chleb bezglutenowy", unit:"szt", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie", dietReq:"glutenFree" },
+  { id:121, category:"Zamienniki", name:"Makaron bezglutenowy", unit:"g", norm:60, forPeople:1, forDays:1, pkg:500, group:"gotowanie", dietReq:"glutenFree" },
 ];
  
 const VOYAGE_TYPES = [
@@ -107,12 +152,19 @@ const COOKING_STYLES = [
   { name:"Gotujemy wszystko", mult:{"śniadanie":1,gotowanie:1.2,szybki:1,"przekąski":1,kuchnia:1,Grill:1.1} },
 ];
  
-const ICONS = {"Pieczywo":"🍞","Lodówka":"🧊","Warzywa":"🥦","Owoce":"🍎","Suche":"🌾","Trwałe":"🥫","Przekąski":"🍫","Napoje":"☕","Dodatki":"🧂","Chemia":"🧴","Grill":"🔥"};
-const CAT_ORDER = ["Pieczywo","Lodówka","Warzywa","Owoce","Suche","Trwałe","Przekąski","Napoje","Dodatki","Chemia","Grill"];
+const REGIONS = [
+  { name:"Bałtyk", desc:"wody umiarkowane", coeffs:{water:1.0, sun:0.6, mosquito:0.4} },
+  { name:"Śródziemnomorze", desc:"ciepło, dużo słońca", coeffs:{water:1.3, sun:1.3, mosquito:0.5} },
+  { name:"Atlantyk", desc:"chłodniej, wietrznie", coeffs:{water:1.0, sun:0.8, mosquito:0.2} },
+  { name:"Tropiki / Karaiby", desc:"gorąco i wilgotno", coeffs:{water:1.6, sun:1.5, mosquito:1.0} },
+];
+ 
+const ICONS = {"Pieczywo":"🍞","Lodówka":"🧊","Warzywa":"🥦","Owoce":"🍎","Suche":"🌾","Trwałe":"🥫","Przekąski":"🍫","Napoje":"☕","Dodatki":"🧂","Chemia":"🧹","Higiena":"🧴","Apteczka":"💊","Grill":"🔥","Alkohol":"🍺","Zamienniki":"🌱"};
+const CAT_ORDER = ["Pieczywo","Lodówka","Warzywa","Owoce","Suche","Trwałe","Przekąski","Napoje","Dodatki","Chemia","Higiena","Apteczka","Grill","Alkohol","Zamienniki"];
  
 // ─── ENGINE ──────────────────────────────────────────────────────────────────
  
-function calcQty(p, adults, kids, days, vCoeff, aCoeff, sMult) {
+function calcQty(p, adults, kids, days, vCoeff, aCoeff, sMult, regionCoeffs) {
   const eff = adults + kids * 0.5;
   const sm = sMult[p.group] ?? 1;
   if (sm === 0) return 0;
@@ -120,10 +172,24 @@ function calcQty(p, adults, kids, days, vCoeff, aCoeff, sMult) {
   if (p.forPeople === 0 && p.forDays === 0) raw = p.norm;
   else raw = (p.norm * eff * days) / ((p.forPeople||1) * (p.forDays||1));
   raw *= vCoeff * aCoeff * sm;
+  // Region factor for water, sun, mosquito products
+  if (p.regionFactor && regionCoeffs) {
+    raw *= regionCoeffs[p.regionFactor] ?? 1;
+  }
+  // Rounding
   if (p.pkg > 1) raw = Math.ceil(raw / p.pkg) * p.pkg;
-  else if (p.unit === "kg") { raw = Math.ceil(raw * 2) / 2; if (raw < 0.5 && raw > 0) raw = 0.5; }
+  else if (p.unit === "kg" || p.unit === "l") { raw = Math.ceil(raw * 2) / 2; if (raw < 0.5 && raw > 0) raw = 0.5; }
   else { raw = Math.ceil(raw); if (raw < 1 && raw > 0) raw = 1; }
   return Math.max(0, raw);
+}
+ 
+// Diet multiplier for tagged products
+function dietMult(p, diet) {
+  if (!p.dietTag) return 1;
+  if (p.dietTag === "meat" && diet.vege) return 0.5;
+  if (p.dietTag === "dairy" && diet.lactoseFree) return 0.6;
+  if (p.dietTag === "gluten" && diet.glutenFree) return 0.6;
+  return 1;
 }
  
 // ─── SWIPE ───────────────────────────────────────────────────────────────────
@@ -193,24 +259,44 @@ function App() {
   const [vIdx,setVIdx] = useState(1);
   const [cIdx,setCIdx] = useState(2);
   const [aIdx,setAIdx] = useState(1);
+  const [rIdx,setRIdx] = useState(0);
   const [grill,setGrill] = useState(false);
+  const [alko,setAlko] = useState(false);
+  const [diet,setDiet] = useState({vege:false,glutenFree:false,lactoseFree:false});
   const [bought,setBought] = useState({});
   const [excl,setExcl] = useState({});
   const [sDay,setSDay] = useState(1);
   const [consumed,setConsumed] = useState({});
   const [shop,setShop] = useState(false);
  
+  const toggleDiet = (key) => setDiet(d => ({...d, [key]: !d[key]}));
+ 
   const list = useMemo(() => {
     const v = VOYAGE_TYPES[vIdx], a = APPETITES[aIdx], s = COOKING_STYLES[cIdx];
+    const region = REGIONS[rIdx];
     const items = [];
     for (const p of PRODUCTS) {
       if (p.isGrill && !grill) continue;
-      const qty = calcQty(p, adults, kids, days, v.coeff, a.coeff, s.mult);
+      if (p.isAlko && !alko) continue;
+      // Diet: show substitutes only if matching diet is active
+      if (p.dietReq) {
+        if (!diet[p.dietReq]) continue;
+      }
+      let qty = calcQty(p, adults, kids, days, v.coeff, a.coeff, s.mult, region.coeffs);
+      // Apply diet reduction to tagged products
+      const dm = dietMult(p, diet);
+      if (dm < 1) {
+        qty = qty * dm;
+        // Re-round after diet reduction
+        if (p.pkg > 1) qty = Math.ceil(qty / p.pkg) * p.pkg;
+        else if (p.unit === "kg" || p.unit === "l") { qty = Math.ceil(qty * 2) / 2; if (qty < 0.5 && qty > 0) qty = 0.5; }
+        else { qty = Math.ceil(qty); if (qty < 1 && qty > 0) qty = 1; }
+      }
       if (qty > 0) items.push({...p, qty});
     }
     items.sort((a,b) => CAT_ORDER.indexOf(a.category) - CAT_ORDER.indexOf(b.category) || a.id - b.id);
     return items;
-  }, [adults,kids,days,vIdx,cIdx,aIdx,grill]);
+  }, [adults,kids,days,vIdx,cIdx,aIdx,rIdx,grill,alko,diet]);
  
   const grouped = useMemo(() => {
     const g = {};
@@ -249,7 +335,7 @@ function App() {
         <p style={{fontSize:15,color:"rgba(255,255,255,0.5)",maxWidth:300,margin:"0 auto 48px",lineHeight:1.5}}>Koniec z kupowaniem na oko.<br/>Podaj parametry rejsu — dostaniesz dokładną listę zakupów.</p>
         <button onClick={()=>setScreen("form")} style={{...btnP,maxWidth:280}}>Zaplanuj rejs</button>
         <div style={{marginTop:48,display:"flex",gap:32,justifyContent:"center",color:"rgba(255,255,255,0.4)",fontSize:12}}>
-          <div style={{textAlign:"center"}}><div style={{fontSize:22,fontWeight:700,color:C.acc}}>48</div><div>produktów</div></div>
+          <div style={{textAlign:"center"}}><div style={{fontSize:22,fontWeight:700,color:C.acc}}>70+</div><div>produktów</div></div>
           <div style={{textAlign:"center"}}><div style={{fontSize:22,fontWeight:700,color:C.gold}}>60s</div><div>do listy</div></div>
           <div style={{textAlign:"center"}}><div style={{fontSize:22,fontWeight:700,color:"#34d399"}}>0</div><div>marnowania</div></div>
         </div>
@@ -284,6 +370,15 @@ function App() {
     </div>
   );
  
+  const Toggle = ({label,value,onChange,color=C.acc}) => (
+    <button onClick={onChange} style={{width:"100%",padding:"14px 16px",borderRadius:12,border:`2px solid ${value?color:"#e2e8f0"}`,background:value?`linear-gradient(135deg,${color}10,${color}05)`:"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",fontSize:14,fontWeight:600,color:C.navy,marginBottom:8}}>
+      <span>{label}</span>
+      <div style={{width:48,height:28,borderRadius:14,padding:3,background:value?color:"#cbd5e1",transition:"background 0.2s",display:"flex",alignItems:"center"}}>
+        <div style={{width:22,height:22,borderRadius:"50%",background:"#fff",boxShadow:"0 1px 3px rgba(0,0,0,0.2)",transition:"transform 0.2s",transform:value?"translateX(20px)":"translateX(0)"}}/>
+      </div>
+    </button>
+  );
+ 
   if (screen === "form") return (
     <div style={base}>
       <div style={hdr}>
@@ -298,29 +393,38 @@ function App() {
           <h2 style={{fontSize:22,fontWeight:800,margin:"0 0 4px"}}>Opowiedz o rejsie</h2>
           <p style={{fontSize:13,color:C.navyM,margin:0}}>Na tej podstawie policzę ile czego potrzebujesz.</p>
         </div>
+        {/* ZAŁOGA */}
         <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
           <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}>👥 Załoga</div>
           <NumIn label="Dorośli" value={adults} onChange={setAdults} min={1} max={20}/>
           <NumIn label="Dzieci (liczone jako 0,5 dorosłego)" value={kids} onChange={setKids} min={0} max={10}/>
         </div>
+        {/* REJS */}
         <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
           <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}><Compass size={18}/> Rejs</div>
           <NumIn label="Liczba dni" value={days} onChange={setDays} min={1} max={30} suffix="dni"/>
           <SelGrp label="Dostęp do sklepów" options={VOYAGE_TYPES} value={vIdx} onChange={setVIdx}/>
+          <SelGrp label="Rejon żeglarski" options={REGIONS} value={rIdx} onChange={setRIdx}/>
         </div>
+        {/* STYL WYŻYWIENIA */}
         <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
           <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}>🍳 Styl wyżywienia</div>
           <SelGrp label="Gotowanie na jachcie" options={COOKING_STYLES} value={cIdx} onChange={setCIdx}/>
           <SelGrp label="Apetyt załogi" options={APPETITES} value={aIdx} onChange={setAIdx}/>
         </div>
+        {/* DIETA */}
         <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
-          <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}>🔥 Grill / ognisko</div>
-          <button onClick={()=>setGrill(!grill)} style={{width:"100%",padding:"14px 16px",borderRadius:12,border:`2px solid ${grill?C.acc:"#e2e8f0"}`,background:grill?"linear-gradient(135deg,rgba(56,189,248,0.1),rgba(14,165,233,0.05))":"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",fontSize:14,fontWeight:600,color:C.navy}}>
-            <span>Planujemy grilla</span>
-            <div style={{width:48,height:28,borderRadius:14,padding:3,background:grill?C.acc:"#cbd5e1",transition:"background 0.2s",display:"flex",alignItems:"center"}}>
-              <div style={{width:22,height:22,borderRadius:"50%",background:"#fff",boxShadow:"0 1px 3px rgba(0,0,0,0.2)",transition:"transform 0.2s",transform:grill?"translateX(20px)":"translateX(0)"}}/>
-            </div>
-          </button>
+          <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}>🌱 Diety i ograniczenia</div>
+          <div style={{fontSize:11,color:C.navyM,marginBottom:12,lineHeight:1.5}}>Mięso, nabiał lub gluten zostaną zredukowane, a zamienniki pojawią się na liście.</div>
+          <Toggle label="Wegetarianie w załodze" value={diet.vege} onChange={()=>toggleDiet("vege")} color="#22c55e"/>
+          <Toggle label="Bez laktozy" value={diet.lactoseFree} onChange={()=>toggleDiet("lactoseFree")} color="#f59e0b"/>
+          <Toggle label="Bez glutenu" value={diet.glutenFree} onChange={()=>toggleDiet("glutenFree")} color="#a78bfa"/>
+        </div>
+        {/* GRILL + ALKO */}
+        <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
+          <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}>🔥 Opcje dodatkowe</div>
+          <Toggle label="Planujemy grilla" value={grill} onChange={()=>setGrill(!grill)}/>
+          <Toggle label="Alkohol na pokładzie" value={alko} onChange={()=>setAlko(!alko)} color="#f472b6"/>
         </div>
       </div>
       <div style={{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:480,padding:"16px 20px",zIndex:200,background:"linear-gradient(transparent, white 30%)"}}>
@@ -343,8 +447,8 @@ function App() {
             <button onClick={()=>setScreen("stock")} style={{padding:"6px 12px",fontSize:11,borderRadius:8,border:`1.5px solid ${C.gold}`,background:"transparent",color:C.gold,fontWeight:600,cursor:"pointer"}}>Zapasy</button>
           </div>
         </div>
-        <div style={{marginTop:10,display:"flex",gap:16,fontSize:11,color:"rgba(255,255,255,0.5)"}}>
-          <span>{adults} dorosłych{kids>0?` + ${kids} dzieci`:""}</span><span>{days} dni</span><span>{COOKING_STYLES[cIdx].name}</span>
+        <div style={{marginTop:10,display:"flex",gap:16,fontSize:11,color:"rgba(255,255,255,0.5)",flexWrap:"wrap"}}>
+          <span>{adults} dorosłych{kids>0?` + ${kids} dzieci`:""}</span><span>{days} dni</span><span>{REGIONS[rIdx].name}</span><span>{COOKING_STYLES[cIdx].name}</span>
         </div>
         {shop&&(
           <div style={{marginTop:10,background:"rgba(255,255,255,0.08)",borderRadius:10,padding:"8px 12px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
@@ -407,7 +511,7 @@ function App() {
         </div>
         <div style={{marginTop:10,display:"flex",alignItems:"center",gap:12}}>
           <span style={{fontSize:12,color:"rgba(255,255,255,0.6)"}}>Dzień rejsu:</span>
-          <div style={{display:"flex",gap:4}}>
+          <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
             {Array.from({length:days},(_,i)=>(
               <button key={i} onClick={()=>setSDay(i+1)} style={{width:32,height:32,borderRadius:8,border:sDay===i+1?`2px solid ${C.gold}`:"1px solid rgba(255,255,255,0.15)",background:sDay===i+1?"rgba(251,191,36,0.15)":"transparent",color:sDay===i+1?C.gold:"rgba(255,255,255,0.5)",fontSize:13,fontWeight:700,cursor:"pointer"}}>{i+1}</button>
             ))}
