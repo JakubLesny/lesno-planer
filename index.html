@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>LESNO — Planer Zapasów na Rejs</title>
+<meta name="description" content="Ile czego wziąć na rejs? Koniec z kupowaniem na oko. Podaj parametry rejsu — dostaniesz dokładną listę zakupów.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.9/babel.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  background: #f8fafc;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+button { -webkit-tap-highlight-color: transparent; }
+#root { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo, useRef } = React;
+ 
+// ─── DATA ────────────────────────────────────────────────────────────────────
+ 
+const PRODUCTS = [
+  { id:1, category:"Pieczywo", name:"Chleb", unit:"szt", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie" },
+  { id:2, category:"Pieczywo", name:"Bułki", unit:"szt", norm:0.5, forPeople:1, forDays:1, pkg:1, group:"śniadanie" },
+  { id:3, category:"Pieczywo", name:"Tortilla", unit:"szt", norm:0.5, forPeople:1, forDays:1, pkg:6, group:"szybki" },
+  { id:4, category:"Pieczywo", name:"Sucharki", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"śniadanie" },
+  { id:5, category:"Lodówka", name:"Masło", unit:"kostka", norm:1, forPeople:4, forDays:5, pkg:1, group:"śniadanie" },
+  { id:6, category:"Lodówka", name:"Ser żółty", unit:"g", norm:50, forPeople:1, forDays:1, pkg:150, group:"śniadanie" },
+  { id:7, category:"Lodówka", name:"Wędlina", unit:"g", norm:70, forPeople:1, forDays:1, pkg:100, group:"śniadanie" },
+  { id:8, category:"Lodówka", name:"Jajka", unit:"szt", norm:1.25, forPeople:1, forDays:1, pkg:10, group:"śniadanie" },
+  { id:9, category:"Lodówka", name:"Mleko", unit:"l", norm:0.25, forPeople:1, forDays:1, pkg:1, group:"śniadanie" },
+  { id:10, category:"Warzywa", name:"Ziemniaki", unit:"kg", norm:0.5, forPeople:1, forDays:5, pkg:1, group:"gotowanie" },
+  { id:11, category:"Warzywa", name:"Cebula", unit:"szt", norm:0.33, forPeople:1, forDays:3, pkg:1, group:"gotowanie" },
+  { id:12, category:"Warzywa", name:"Pomidory", unit:"szt", norm:0.33, forPeople:1, forDays:1, pkg:1, group:"gotowanie" },
+  { id:13, category:"Warzywa", name:"Ogórek", unit:"szt", norm:0.5, forPeople:1, forDays:2, pkg:1, group:"śniadanie" },
+  { id:14, category:"Warzywa", name:"Papryka", unit:"szt", norm:0.5, forPeople:1, forDays:2, pkg:1, group:"śniadanie" },
+  { id:15, category:"Warzywa", name:"Cukinia", unit:"szt", norm:0.5, forPeople:1, forDays:3, pkg:1, group:"gotowanie" },
+  { id:16, category:"Owoce", name:"Jabłka / Gruszki", unit:"szt", norm:0.35, forPeople:1, forDays:1, pkg:1, group:"przekąski" },
+  { id:17, category:"Owoce", name:"Cytrusy", unit:"kg", norm:0.15, forPeople:1, forDays:2, pkg:1, group:"przekąski" },
+  { id:18, category:"Owoce", name:"Sezonowe", unit:"kg", norm:0.05, forPeople:1, forDays:1, pkg:1, group:"przekąski" },
+  { id:19, category:"Suche", name:"Makaron", unit:"g", norm:60, forPeople:1, forDays:1, pkg:500, group:"gotowanie" },
+  { id:20, category:"Suche", name:"Ryż", unit:"g", norm:60, forPeople:1, forDays:1, pkg:400, group:"gotowanie" },
+  { id:21, category:"Suche", name:"Kasza", unit:"g", norm:40, forPeople:1, forDays:1, pkg:400, group:"gotowanie" },
+  { id:22, category:"Suche", name:"Płatki", unit:"g", norm:50, forPeople:1, forDays:1, pkg:250, group:"śniadanie" },
+  { id:23, category:"Suche", name:"Musli", unit:"g", norm:40, forPeople:1, forDays:1, pkg:300, group:"śniadanie" },
+  { id:24, category:"Trwałe", name:"Konserwa mięsna", unit:"szt", norm:0.5, forPeople:1, forDays:2, pkg:1, group:"szybki" },
+  { id:25, category:"Trwałe", name:"Konserwa rybna", unit:"szt", norm:0.33, forPeople:1, forDays:3, pkg:1, group:"szybki" },
+  { id:26, category:"Trwałe", name:"Sos do makaronu", unit:"słoik", norm:1, forPeople:4, forDays:2, pkg:1, group:"gotowanie" },
+  { id:27, category:"Trwałe", name:"Zupa instant", unit:"szt", norm:1, forPeople:2, forDays:3, pkg:1, group:"szybki" },
+  { id:28, category:"Przekąski", name:"Batony", unit:"szt", norm:1, forPeople:1, forDays:1, pkg:1, group:"przekąski" },
+  { id:29, category:"Przekąski", name:"Ciastka", unit:"opak", norm:1, forPeople:4, forDays:3, pkg:1, group:"przekąski" },
+  { id:30, category:"Przekąski", name:"Orzechy", unit:"g", norm:10, forPeople:1, forDays:1, pkg:150, group:"przekąski" },
+  { id:31, category:"Przekąski", name:"Chipsy", unit:"opak", norm:1, forPeople:4, forDays:2, pkg:1, group:"przekąski" },
+  { id:32, category:"Napoje", name:"Kawa", unit:"g", norm:250, forPeople:4, forDays:5, pkg:250, group:"kuchnia" },
+  { id:33, category:"Napoje", name:"Herbata", unit:"torebki", norm:1, forPeople:1, forDays:1, pkg:20, group:"kuchnia" },
+  { id:34, category:"Napoje", name:"Cukier", unit:"g", norm:5, forPeople:1, forDays:1, pkg:25, group:"kuchnia" },
+  { id:35, category:"Dodatki", name:"Sól", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
+  { id:36, category:"Dodatki", name:"Pieprz", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
+  { id:37, category:"Dodatki", name:"Olej / oliwa", unit:"l", norm:0.5, forPeople:4, forDays:7, pkg:1, group:"kuchnia" },
+  { id:38, category:"Dodatki", name:"Ketchup", unit:"szt", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
+  { id:39, category:"Dodatki", name:"Musztarda", unit:"szt", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
+  { id:40, category:"Chemia", name:"Worki na śmieci", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia" },
+  { id:41, category:"Chemia", name:"Ręczniki papierowe", unit:"rolka", norm:1, forPeople:8, forDays:3, pkg:1, group:"kuchnia" },
+  { id:50, category:"Grill", name:"Kiełbasa na ognisko", unit:"kg", norm:0.3, forPeople:1, forDays:3, pkg:0.5, group:"Grill", isGrill:true },
+  { id:51, category:"Grill", name:"Mięso na grilla", unit:"kg", norm:0.3, forPeople:1, forDays:3, pkg:0.5, group:"Grill", isGrill:true },
+  { id:52, category:"Grill", name:"Pieczarki", unit:"g", norm:50, forPeople:1, forDays:3, pkg:250, group:"Grill", isGrill:true },
+  { id:53, category:"Grill", name:"Sos BBQ / czosnkowy", unit:"opak", norm:1, forPeople:0, forDays:0, pkg:1, group:"kuchnia", isGrill:true },
+  { id:54, category:"Grill", name:"Ser halloumi", unit:"g", norm:150, forPeople:2, forDays:3, pkg:200, group:"Grill", isGrill:true },
+  { id:55, category:"Grill", name:"Tacki aluminiowe", unit:"szt", norm:1, forPeople:4, forDays:3, pkg:5, group:"kuchnia", isGrill:true },
+];
+ 
+const VOYAGE_TYPES = [
+  { name:"Mariny codziennie", desc:"sklep prawie codziennie", coeff:0.85 },
+  { name:"Port co 2 dni", desc:"normalne żeglowanie", coeff:1.0 },
+  { name:"Sklepy rzadko", desc:"dłuższe przeloty", coeff:1.15 },
+  { name:"Dzicz", desc:"brak sklepów", coeff:1.3 },
+];
+ 
+const APPETITES = [
+  { name:"Lekko", desc:"małe porcje", coeff:0.85 },
+  { name:"Normalnie", desc:"standardowa załoga", coeff:1.0 },
+  { name:"Głodni żeglarze", desc:"dużo ruchu, duży apetyt", coeff:1.2 },
+  { name:"Bardzo obficie", desc:"dużo jedzenia i przekąsek", coeff:1.3 },
+];
+ 
+const COOKING_STYLES = [
+  { name:"Głównie restauracje", mult:{"śniadanie":0.3,gotowanie:0,szybki:0.2,"przekąski":1,kuchnia:1,Grill:0.4} },
+  { name:"Pół na pół", mult:{"śniadanie":0.8,gotowanie:0.5,szybki:0.8,"przekąski":1,kuchnia:1,Grill:0.7} },
+  { name:"Raczej jemy na jachcie", mult:{"śniadanie":1,gotowanie:1,szybki:1,"przekąski":1,kuchnia:1,Grill:1} },
+  { name:"Gotujemy wszystko", mult:{"śniadanie":1,gotowanie:1.2,szybki:1,"przekąski":1,kuchnia:1,Grill:1.1} },
+];
+ 
+const ICONS = {"Pieczywo":"🍞","Lodówka":"🧊","Warzywa":"🥦","Owoce":"🍎","Suche":"🌾","Trwałe":"🥫","Przekąski":"🍫","Napoje":"☕","Dodatki":"🧂","Chemia":"🧴","Grill":"🔥"};
+const CAT_ORDER = ["Pieczywo","Lodówka","Warzywa","Owoce","Suche","Trwałe","Przekąski","Napoje","Dodatki","Chemia","Grill"];
+ 
+// ─── ENGINE ──────────────────────────────────────────────────────────────────
+ 
+function calcQty(p, adults, kids, days, vCoeff, aCoeff, sMult) {
+  const eff = adults + kids * 0.5;
+  const sm = sMult[p.group] ?? 1;
+  if (sm === 0) return 0;
+  let raw;
+  if (p.forPeople === 0 && p.forDays === 0) raw = p.norm;
+  else raw = (p.norm * eff * days) / ((p.forPeople||1) * (p.forDays||1));
+  raw *= vCoeff * aCoeff * sm;
+  if (p.pkg > 1) raw = Math.ceil(raw / p.pkg) * p.pkg;
+  else if (p.unit === "kg") { raw = Math.ceil(raw * 2) / 2; if (raw < 0.5 && raw > 0) raw = 0.5; }
+  else { raw = Math.ceil(raw); if (raw < 1 && raw > 0) raw = 1; }
+  return Math.max(0, raw);
+}
+ 
+// ─── SWIPE ───────────────────────────────────────────────────────────────────
+ 
+function SwipeItem({ children, onSwipeRight, onSwipeLeft, bought, excluded }) {
+  const ref = useRef(null);
+  const sx = useRef(0), cx = useRef(0), sw = useRef(false);
+  const start = (x) => { sx.current = x; cx.current = x; sw.current = true; };
+  const move = (x) => {
+    if (!sw.current || !ref.current) return;
+    cx.current = x;
+    ref.current.style.transform = `translateX(${Math.max(-80, Math.min(80, cx.current - sx.current))}px)`;
+    ref.current.style.transition = "none";
+  };
+  const end = () => {
+    if (!sw.current || !ref.current) return;
+    sw.current = false;
+    const d = cx.current - sx.current;
+    ref.current.style.transform = "translateX(0)";
+    ref.current.style.transition = "transform 0.3s ease";
+    if (d > 60) onSwipeRight?.();
+    else if (d < -60) onSwipeLeft?.();
+  };
+  return (
+    <div style={{position:"relative",overflow:"hidden",borderRadius:12,marginBottom:6}}>
+      <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 20px",background:"linear-gradient(90deg,#22c55e 0%,#22c55e 50%,#94a3b8 50%,#94a3b8 100%)",borderRadius:12,fontSize:13,fontWeight:600,color:"#fff"}}>
+        <span>Kupione ✓</span><span>Nie biorę ✗</span>
+      </div>
+      <div ref={ref}
+        onTouchStart={e=>start(e.touches[0].clientX)} onTouchMove={e=>move(e.touches[0].clientX)} onTouchEnd={end}
+        onMouseDown={e=>start(e.clientX)} onMouseMove={e=>{if(sw.current)move(e.clientX)}} onMouseUp={end} onMouseLeave={()=>{if(sw.current)end()}}
+        style={{position:"relative",zIndex:1,cursor:"grab",userSelect:"none",background:bought?"#f0fdf4":excluded?"#f1f5f9":"#fff",borderRadius:12,transition:"transform 0.3s ease",opacity:excluded?0.5:1}}>
+        {children}
+      </div>
+    </div>
+  );
+}
+ 
+// ─── SVG ICONS ───────────────────────────────────────────────────────────────
+ 
+const Anchor = ({size=24,color="#fff"}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="5" r="3"/><line x1="12" y1="8" x2="12" y2="22"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/>
+  </svg>
+);
+ 
+const Compass = ({size=20,color="currentColor"}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10"/><polygon points="16.24,7.76 14.12,14.12 7.76,16.24 9.88,9.88" fill={color} opacity="0.3"/>
+  </svg>
+);
+ 
+// ─── COLORS ──────────────────────────────────────────────────────────────────
+ 
+const C = {
+  navy:"#0f172a", navyL:"#1e293b", navyM:"#334155",
+  acc:"#38bdf8", gold:"#fbbf24", bg:"#f8fafc", card:"#fff",
+};
+ 
+// ─── APP ─────────────────────────────────────────────────────────────────────
+ 
+function App() {
+  const [screen,setScreen] = useState("landing");
+  const [adults,setAdults] = useState(4);
+  const [kids,setKids] = useState(0);
+  const [days,setDays] = useState(5);
+  const [vIdx,setVIdx] = useState(1);
+  const [cIdx,setCIdx] = useState(2);
+  const [aIdx,setAIdx] = useState(1);
+  const [grill,setGrill] = useState(false);
+  const [bought,setBought] = useState({});
+  const [excl,setExcl] = useState({});
+  const [sDay,setSDay] = useState(1);
+  const [consumed,setConsumed] = useState({});
+  const [shop,setShop] = useState(false);
+ 
+  const list = useMemo(() => {
+    const v = VOYAGE_TYPES[vIdx], a = APPETITES[aIdx], s = COOKING_STYLES[cIdx];
+    const items = [];
+    for (const p of PRODUCTS) {
+      if (p.isGrill && !grill) continue;
+      const qty = calcQty(p, adults, kids, days, v.coeff, a.coeff, s.mult);
+      if (qty > 0) items.push({...p, qty});
+    }
+    items.sort((a,b) => CAT_ORDER.indexOf(a.category) - CAT_ORDER.indexOf(b.category) || a.id - b.id);
+    return items;
+  }, [adults,kids,days,vIdx,cIdx,aIdx,grill]);
+ 
+  const grouped = useMemo(() => {
+    const g = {};
+    for (const i of list) { if (!g[i.category]) g[i.category]=[]; g[i.category].push(i); }
+    return g;
+  }, [list]);
+ 
+  const stats = useMemo(() => {
+    const t=list.length, b=list.filter(i=>bought[i.id]).length, e=list.filter(i=>excl[i.id]).length;
+    return {total:t, bought:b, excl:e, left:t-b-e};
+  }, [list,bought,excl]);
+ 
+  const gen = () => { setBought({}); setExcl({}); setConsumed({}); setSDay(1); setScreen("list"); };
+ 
+  const fmtQty = (q,u) => {
+    if (q >= 1000 && u==="g") return `${(q/1000).toFixed(1)} kg`;
+    if (Number.isInteger(q)) return `${q} ${u}`;
+    return `${q.toFixed(1)} ${u}`;
+  };
+ 
+  const base = {fontFamily:"'DM Sans','Segoe UI',system-ui,sans-serif",background:C.bg,minHeight:"100vh",maxWidth:480,margin:"0 auto",color:C.navy,fontSize:15,lineHeight:1.5,WebkitFontSmoothing:"antialiased",position:"relative"};
+  const hdr = {background:`linear-gradient(165deg,${C.navy} 0%,${C.navyL} 100%)`,color:"#fff",padding:"20px 20px 12px",position:"sticky",top:0,zIndex:100};
+  const btnP = {background:`linear-gradient(135deg,${C.acc},#0ea5e9)`,color:"#fff",border:"none",borderRadius:14,padding:"16px 32px",fontSize:16,fontWeight:700,cursor:"pointer",width:"100%",letterSpacing:0.3,boxShadow:"0 4px 20px rgba(56,189,248,0.3)"};
+  const backBtn = {background:"none",border:"none",color:"#fff",fontSize:20,cursor:"pointer",padding:4};
+ 
+  // ─── LANDING ─────────────────────────────────────────────────────────────
+  if (screen === "landing") return (
+    <div style={base}>
+      <div style={{background:`linear-gradient(165deg,${C.navy} 0%,${C.navyL} 60%,#1a365d 100%)`,minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"40px 24px",position:"relative",overflow:"hidden",textAlign:"center",color:"#fff"}}>
+        <div style={{position:"absolute",top:-60,right:-60,width:200,height:200,borderRadius:"50%",background:"rgba(56,189,248,0.08)",filter:"blur(40px)"}}/>
+        <div style={{position:"absolute",bottom:-40,left:-40,width:160,height:160,borderRadius:"50%",background:"rgba(251,191,36,0.06)",filter:"blur(40px)"}}/>
+        <div style={{marginBottom:12,opacity:0.6}}><Anchor size={36} color={C.acc}/></div>
+        <h1 style={{fontSize:38,fontWeight:800,margin:"0 0 4px",letterSpacing:3}}>LESNO</h1>
+        <div style={{fontSize:11,letterSpacing:4,textTransform:"uppercase",color:C.acc,fontWeight:600,marginBottom:32}}>Planer Zapasów</div>
+        <p style={{fontSize:20,fontWeight:300,lineHeight:1.6,maxWidth:320,margin:"0 auto 12px",color:"rgba(255,255,255,0.85)"}}>Ile czego wziąć na rejs?</p>
+        <p style={{fontSize:15,color:"rgba(255,255,255,0.5)",maxWidth:300,margin:"0 auto 48px",lineHeight:1.5}}>Koniec z kupowaniem na oko.<br/>Podaj parametry rejsu — dostaniesz dokładną listę zakupów.</p>
+        <button onClick={()=>setScreen("form")} style={{...btnP,maxWidth:280}}>Zaplanuj rejs</button>
+        <div style={{marginTop:48,display:"flex",gap:32,justifyContent:"center",color:"rgba(255,255,255,0.4)",fontSize:12}}>
+          <div style={{textAlign:"center"}}><div style={{fontSize:22,fontWeight:700,color:C.acc}}>48</div><div>produktów</div></div>
+          <div style={{textAlign:"center"}}><div style={{fontSize:22,fontWeight:700,color:C.gold}}>60s</div><div>do listy</div></div>
+          <div style={{textAlign:"center"}}><div style={{fontSize:22,fontWeight:700,color:"#34d399"}}>0</div><div>marnowania</div></div>
+        </div>
+        <div style={{marginTop:48,fontSize:11,color:"rgba(255,255,255,0.25)"}}>by LESNO — żeglowanie z głową</div>
+      </div>
+    </div>
+  );
+ 
+  // ─── FORM ────────────────────────────────────────────────────────────────
+  const NumIn = ({label,value,onChange,min=0,max=30,suffix}) => (
+    <div style={{marginBottom:20}}>
+      <label style={{fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:1.5,color:C.navyM,display:"block",marginBottom:8}}>{label}</label>
+      <div style={{display:"flex",alignItems:"center",gap:12}}>
+        <button onClick={()=>onChange(Math.max(min,value-1))} style={{width:44,height:44,borderRadius:12,border:"2px solid #e2e8f0",background:"#fff",fontSize:20,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:C.navy,fontWeight:700}}>−</button>
+        <div style={{flex:1,textAlign:"center",fontSize:28,fontWeight:800,color:C.navy,fontVariantNumeric:"tabular-nums"}}>{value}{suffix&&<span style={{fontSize:14,fontWeight:500,color:C.navyM,marginLeft:4}}>{suffix}</span>}</div>
+        <button onClick={()=>onChange(Math.min(max,value+1))} style={{width:44,height:44,borderRadius:12,border:`2px solid ${C.acc}`,background:"linear-gradient(135deg,rgba(56,189,248,0.1),rgba(14,165,233,0.05))",fontSize:20,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:C.acc,fontWeight:700}}>+</button>
+      </div>
+    </div>
+  );
+ 
+  const SelGrp = ({label,options,value,onChange}) => (
+    <div style={{marginBottom:20}}>
+      <label style={{fontSize:12,fontWeight:700,textTransform:"uppercase",letterSpacing:1.5,color:C.navyM,display:"block",marginBottom:8}}>{label}</label>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+        {options.map((o,i)=>(
+          <button key={i} onClick={()=>onChange(i)} style={{flex:"1 1 auto",minWidth:0,padding:"10px 8px",borderRadius:10,border:`2px solid ${value===i?C.acc:"#e2e8f0"}`,background:value===i?"linear-gradient(135deg,rgba(56,189,248,0.1),rgba(14,165,233,0.05))":"#fff",color:value===i?C.navy:C.navyM,fontSize:12,fontWeight:value===i?700:500,cursor:"pointer",textAlign:"center",lineHeight:1.3}}>
+            {o.name}
+            {o.desc&&<div style={{fontSize:10,color:"#94a3b8",marginTop:2,fontWeight:400}}>{o.desc}</div>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+ 
+  if (screen === "form") return (
+    <div style={base}>
+      <div style={hdr}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <button onClick={()=>setScreen("landing")} style={backBtn}>←</button>
+          <Anchor size={18} color={C.acc}/><span style={{fontSize:14,fontWeight:700,letterSpacing:1.5}}>LESNO</span>
+        </div>
+        <div style={{fontSize:11,color:"rgba(255,255,255,0.5)",marginTop:2,marginLeft:40}}>Konfiguracja rejsu</div>
+      </div>
+      <div style={{padding:"16px 20px 100px"}}>
+        <div style={{marginBottom:24}}>
+          <h2 style={{fontSize:22,fontWeight:800,margin:"0 0 4px"}}>Opowiedz o rejsie</h2>
+          <p style={{fontSize:13,color:C.navyM,margin:0}}>Na tej podstawie policzę ile czego potrzebujesz.</p>
+        </div>
+        <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
+          <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}>👥 Załoga</div>
+          <NumIn label="Dorośli" value={adults} onChange={setAdults} min={1} max={20}/>
+          <NumIn label="Dzieci (liczone jako 0,5 dorosłego)" value={kids} onChange={setKids} min={0} max={10}/>
+        </div>
+        <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
+          <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}><Compass size={18}/> Rejs</div>
+          <NumIn label="Liczba dni" value={days} onChange={setDays} min={1} max={30} suffix="dni"/>
+          <SelGrp label="Dostęp do sklepów" options={VOYAGE_TYPES} value={vIdx} onChange={setVIdx}/>
+        </div>
+        <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
+          <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}>🍳 Styl wyżywienia</div>
+          <SelGrp label="Gotowanie na jachcie" options={COOKING_STYLES} value={cIdx} onChange={setCIdx}/>
+          <SelGrp label="Apetyt załogi" options={APPETITES} value={aIdx} onChange={setAIdx}/>
+        </div>
+        <div style={{background:C.card,borderRadius:16,padding:20,boxShadow:"0 1px 3px rgba(0,0,0,0.06)",marginBottom:16}}>
+          <div style={{fontSize:13,fontWeight:700,color:C.navy,marginBottom:16,display:"flex",alignItems:"center",gap:8}}>🔥 Grill / ognisko</div>
+          <button onClick={()=>setGrill(!grill)} style={{width:"100%",padding:"14px 16px",borderRadius:12,border:`2px solid ${grill?C.acc:"#e2e8f0"}`,background:grill?"linear-gradient(135deg,rgba(56,189,248,0.1),rgba(14,165,233,0.05))":"#fff",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",fontSize:14,fontWeight:600,color:C.navy}}>
+            <span>Planujemy grilla</span>
+            <div style={{width:48,height:28,borderRadius:14,padding:3,background:grill?C.acc:"#cbd5e1",transition:"background 0.2s",display:"flex",alignItems:"center"}}>
+              <div style={{width:22,height:22,borderRadius:"50%",background:"#fff",boxShadow:"0 1px 3px rgba(0,0,0,0.2)",transition:"transform 0.2s",transform:grill?"translateX(20px)":"translateX(0)"}}/>
+            </div>
+          </button>
+        </div>
+      </div>
+      <div style={{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:480,padding:"16px 20px",zIndex:200,background:"linear-gradient(transparent, white 30%)"}}>
+        <button onClick={gen} style={btnP}>Generuj listę zakupów</button>
+      </div>
+    </div>
+  );
+ 
+  // ─── LIST ────────────────────────────────────────────────────────────────
+  if (screen === "list") return (
+    <div style={base}>
+      <div style={hdr}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <button onClick={()=>setScreen("form")} style={backBtn}>←</button>
+            <Anchor size={16} color={C.acc}/><span style={{fontSize:13,fontWeight:700,letterSpacing:1.5}}>LESNO</span>
+          </div>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={()=>setShop(!shop)} style={{padding:"6px 12px",fontSize:11,borderRadius:8,border:`1.5px solid ${C.acc}`,background:shop?C.acc:"transparent",color:shop?"#fff":C.acc,fontWeight:600,cursor:"pointer"}}>{shop?"Lista":"Tryb sklep"}</button>
+            <button onClick={()=>setScreen("stock")} style={{padding:"6px 12px",fontSize:11,borderRadius:8,border:`1.5px solid ${C.gold}`,background:"transparent",color:C.gold,fontWeight:600,cursor:"pointer"}}>Zapasy</button>
+          </div>
+        </div>
+        <div style={{marginTop:10,display:"flex",gap:16,fontSize:11,color:"rgba(255,255,255,0.5)"}}>
+          <span>{adults} dorosłych{kids>0?` + ${kids} dzieci`:""}</span><span>{days} dni</span><span>{COOKING_STYLES[cIdx].name}</span>
+        </div>
+        {shop&&(
+          <div style={{marginTop:10,background:"rgba(255,255,255,0.08)",borderRadius:10,padding:"8px 12px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <span style={{fontSize:12,color:"rgba(255,255,255,0.7)"}}><span style={{color:"#22c55e",fontWeight:700}}>{stats.bought}</span> kupione{stats.excl>0&&<span> · <span style={{color:"#94a3b8"}}>{stats.excl}</span> pominięte</span>}</span>
+            <span style={{fontSize:13,fontWeight:700,color:C.acc}}>{stats.left} do kupienia</span>
+          </div>
+        )}
+      </div>
+      {shop&&<div style={{background:"linear-gradient(135deg,rgba(56,189,248,0.08),rgba(14,165,233,0.04))",padding:"10px 20px",fontSize:11,color:C.navyM,textAlign:"center",borderBottom:"1px solid rgba(56,189,248,0.1)"}}>← Przesuń w prawo = kupione · Przesuń w lewo = nie biorę →</div>}
+      <div style={{padding:"12px 16px 40px"}}>
+        {CAT_ORDER.map(cat=>{
+          const items=grouped[cat]; if(!items||!items.length) return null;
+          return (
+            <div key={cat} style={{marginBottom:16}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 4px",fontSize:13,fontWeight:700,color:C.navyM,borderBottom:`2px solid ${C.acc}20`,marginBottom:8}}>
+                <span style={{fontSize:16}}>{ICONS[cat]}</span><span>{cat}</span><span style={{fontSize:11,fontWeight:500,color:"#94a3b8"}}>({items.length})</span>
+              </div>
+              {items.map(item=>{
+                const ib=bought[item.id], ie=excl[item.id];
+                const content = (
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"12px 14px",gap:10}}>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:14,fontWeight:600,color:C.navy,textDecoration:(ib||ie)?"line-through":"none",opacity:ie?0.4:1}}>{item.name}</div>
+                    </div>
+                    <div style={{fontSize:14,fontWeight:700,color:ib?"#22c55e":C.acc,whiteSpace:"nowrap"}}>{ib?"✓":fmtQty(item.qty,item.unit)}</div>
+                  </div>
+                );
+                if (shop) return (
+                  <SwipeItem key={item.id} bought={ib} excluded={ie}
+                    onSwipeRight={()=>{
+                      if(ie){setExcl(p=>{const n={...p};delete n[item.id];return n})}
+                      else{setBought(p=>p[item.id]?(()=>{const n={...p};delete n[item.id];return n})():{...p,[item.id]:true})}
+                    }}
+                    onSwipeLeft={()=>{
+                      if(ib){setBought(p=>{const n={...p};delete n[item.id];return n})}
+                      setExcl(p=>p[item.id]?(()=>{const n={...p};delete n[item.id];return n})():{...p,[item.id]:true})
+                    }}>
+                    {content}
+                  </SwipeItem>
+                );
+                return <div key={item.id} style={{background:C.card,borderRadius:12,marginBottom:6,boxShadow:"0 1px 2px rgba(0,0,0,0.04)"}}>{content}</div>;
+              })}
+            </div>
+          );
+        })}
+        <div style={{marginTop:20,padding:16,borderRadius:12,background:"linear-gradient(135deg,rgba(15,23,42,0.04),rgba(15,23,42,0.02))",fontSize:11,color:"#94a3b8",textAlign:"center",lineHeight:1.6}}>
+          Lista wygenerowana przez LESNO Planer.<br/>Ilości są orientacyjne — dostosuj do preferencji załogi.
+        </div>
+      </div>
+    </div>
+  );
+ 
+  // ─── STOCK ───────────────────────────────────────────────────────────────
+  if (screen === "stock") return (
+    <div style={base}>
+      <div style={hdr}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <button onClick={()=>setScreen("list")} style={backBtn}>←</button>
+          <Anchor size={16} color={C.gold}/><span style={{fontSize:13,fontWeight:700,letterSpacing:1.5}}>Kontrola zapasów</span>
+        </div>
+        <div style={{marginTop:10,display:"flex",alignItems:"center",gap:12}}>
+          <span style={{fontSize:12,color:"rgba(255,255,255,0.6)"}}>Dzień rejsu:</span>
+          <div style={{display:"flex",gap:4}}>
+            {Array.from({length:days},(_,i)=>(
+              <button key={i} onClick={()=>setSDay(i+1)} style={{width:32,height:32,borderRadius:8,border:sDay===i+1?`2px solid ${C.gold}`:"1px solid rgba(255,255,255,0.15)",background:sDay===i+1?"rgba(251,191,36,0.15)":"transparent",color:sDay===i+1?C.gold:"rgba(255,255,255,0.5)",fontSize:13,fontWeight:700,cursor:"pointer"}}>{i+1}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div style={{padding:"12px 16px 40px"}}>
+        <div style={{background:"linear-gradient(135deg,rgba(251,191,36,0.08),rgba(251,191,36,0.02))",borderRadius:12,padding:14,marginBottom:16,fontSize:12,color:C.navyM,border:"1px solid rgba(251,191,36,0.15)"}}>
+          Wpisz ile Ci zostało każdego produktu. System porówna z planem na dzień {sDay} z {days}.
+        </div>
+        {CAT_ORDER.map(cat=>{
+          const items=(grouped[cat]||[]).filter(i=>!excl[i.id]); if(!items.length) return null;
+          return (
+            <div key={cat} style={{marginBottom:16}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,padding:"6px 4px",fontSize:12,fontWeight:700,color:C.navyM,marginBottom:6}}><span>{ICONS[cat]}</span> {cat}</div>
+              {items.map(item=>{
+                const dr=item.qty/days, exp=Math.max(0,item.qty-dr*sDay);
+                const act=consumed[item.id]??"", an=parseFloat(act)||0;
+                let st="neutral";
+                if(act!==""){if(an<exp*0.7)st="danger";else if(an<exp*0.9)st="warning";else st="ok"}
+                const sc={neutral:"#94a3b8",ok:"#22c55e",warning:"#f59e0b",danger:"#ef4444"};
+                const sl={neutral:"—",ok:"OK",warning:"Uważaj",danger:"Mało!"};
+                return (
+                  <div key={item.id} style={{background:C.card,borderRadius:12,padding:"10px 14px",marginBottom:6,boxShadow:"0 1px 2px rgba(0,0,0,0.04)",borderLeft:`3px solid ${sc[st]}`}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:6}}>
+                      <span style={{fontSize:13,fontWeight:600}}>{item.name}</span>
+                      <span style={{fontSize:11,fontWeight:700,color:sc[st],background:`${sc[st]}15`,padding:"2px 8px",borderRadius:6}}>{sl[st]}</span>
+                    </div>
+                    <div style={{display:"flex",alignItems:"center",gap:8,fontSize:12}}>
+                      <span style={{color:"#94a3b8",minWidth:80}}>Plan: {fmtQty(Math.round(exp*10)/10,item.unit)}</span>
+                      <div style={{flex:1}}>
+                        <input type="number" placeholder="Zostało..." value={act}
+                          onChange={e=>setConsumed(p=>({...p,[item.id]:e.target.value}))}
+                          style={{width:"100%",padding:"6px 10px",borderRadius:8,border:`1.5px solid ${st==="danger"?"#fca5a5":st==="warning"?"#fde68a":"#e2e8f0"}`,fontSize:13,outline:"none",background:"#fafafa"}}/>
+                      </div>
+                      <span style={{color:"#94a3b8",fontSize:11}}>{item.unit}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+ 
+  return null;
+}
+ 
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
